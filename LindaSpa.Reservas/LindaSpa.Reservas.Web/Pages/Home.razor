@@ -13,10 +13,11 @@
         </a>
     </div>
 
-    <div class="welcome-date">
-        <span>@DateTime.Now.ToString("dddd")</span>
-        <strong>@DateTime.Now.ToString("dd")</strong>
-        <span>@DateTime.Now.ToString("MMMM yyyy")</span>
+        <div class="welcome-date">
+            <span>@DateTime.Now.ToString("dddd", new System.Globalization.CultureInfo("es-DO"))</span>
+            <strong>@DateTime.Now.ToString("dd")</strong>
+            <span>@DateTime.Now.ToString("MMMM yyyy", new System.Globalization.CultureInfo("es-DO"))</span>
+       
     </div>
 </section>
 

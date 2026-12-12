@@ -1,3 +1,4 @@
+
 using LindaSpa.Domain.Entities;
 using LindaSpa.Infrastructure.Context;
 using LindaSpa.Infrastructure.Core;
@@ -10,7 +11,12 @@ public class ReservaRepository : BaseRepository<Reserva>
 	{
 	}
 
-	public bool EstaDisponible(int especialistaId, DateTime fechaHora, int duracionMinutos, int reservaIdActual = 0)
+	public bool EstaDisponible(int especialistaId, DateTime fechaHora, int duracionMinutos)
+	{
+		return EstaDisponible(especialistaId, fechaHora, duracionMinutos, 0);
+	}
+
+	public bool EstaDisponible(int especialistaId, DateTime fechaHora, int duracionMinutos, int reservaIdActual)
 	{
 		var fin = fechaHora.AddMinutes(duracionMinutos);
 

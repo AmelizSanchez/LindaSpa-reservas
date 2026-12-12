@@ -129,11 +129,19 @@ public class ReservaService
 			errores.Add("El especialista no existe.");
 		}
 
-		if (errores.Count == 0
-			&& !_reservaRepository.EstaDisponible(especialistaId, fechaHora, servicio!.DuracionMinutos, idActual))
+
+		if (errores.Count == 0)
 		{
-			errores.Add("El horario no está disponible para este especialista.");
+			bool disponible = idActual == 0
+				? _reservaRepository.EstaDisponible(especialistaId, fechaHora, servicio!.DuracionMinutos)
+				: _reservaRepository.EstaDisponible(especialistaId, fechaHora, servicio!.DuracionMinutos, idActual);
+
+			if (!disponible)
+			{
+				errores.Add("El horario no está disponible para este especialista.");
+			}
 		}
+
 
 		return errores;
 	}
