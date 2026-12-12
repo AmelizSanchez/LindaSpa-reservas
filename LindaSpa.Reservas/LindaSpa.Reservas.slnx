@@ -2,5 +2,6 @@
   <Project Path="LindaSpa.Application/LindaSpa.Application.csproj" />
   <Project Path="LindaSpa.Domain/LindaSpa.Domain.csproj" />
   <Project Path="LindaSpa.Infrastructure/LindaSpa.Infrastructure.csproj" />
+  <Project Path="LindaSpa.Reservas.Web/LindaSpa.Reservas.Web.csproj" Id="ac43794a-ea62-4b6e-bd4f-9da7522ac56c" />
   <Project Path="LindaSpa.Reservas/LindaSpa.Reservas.csproj" />
 </Solution>

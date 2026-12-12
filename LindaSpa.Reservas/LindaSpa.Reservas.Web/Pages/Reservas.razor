@@ -1,0 +1,231 @@
+﻿@page "/reservas"
+@inject SpaApiClient Api
+
+<PageTitle>Reservas | LindaSpa</PageTitle>
+
+<div class="page-heading">
+    <div>
+        <h1>Reservas</h1>
+        <p>Organiza las citas y los horarios del spa.</p>
+    </div>
+    <button class="btn-primary-spa" @onclick="Nuevo">
+        + Nueva reserva
+    </button>
+</div>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="spa-alert">@mensaje</div>
+}
+
+@if (mostrarFormulario)
+{
+    <div class="spa-panel">
+        <h3>@(reserva.Id == 0 ? "Nueva reserva" : "Editar reserva")</h3>
+
+        <div class="form-grid">
+            <div>
+                <label>Cliente</label>
+                <select @bind="reserva.ClienteId">
+                    <option value="0">Seleccionar cliente</option>
+                    @foreach (var c in clientes)
+                    {
+                        <option value="@c.Id">
+                            @c.Nombre @c.Apellido
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div>
+                <label>Servicio</label>
+                <select @bind="reserva.ServicioId">
+                    <option value="0">Seleccionar servicio</option>
+                    @foreach (var s in servicios)
+                    {
+                        <option value="@s.Id">@s.Nombre</option>
+                    }
+                </select>
+            </div>
+
+            <div>
+                <label>Especialista</label>
+                <select @bind="reserva.EspecialistaId">
+                    <option value="0">Seleccionar especialista</option>
+                    @foreach (var e in especialistas)
+                    {
+                        <option value="@e.Id">@e.Nombre</option>
+                    }
+                </select>
+            </div>
+
+            <div>
+                <label>Fecha y hora</label>
+                <input type="datetime-local"
+                       @bind="reserva.FechaHora" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-primary-spa" @onclick="Guardar">
+                Guardar reserva
+            </button>
+            <button class="btn-secondary-spa" @onclick="Cancelar">
+                Cancelar
+            </button>
+        </div>
+    </div>
+}
+
+<div class="spa-panel">
+    <h3>Agenda de citas</h3>
+
+    <div class="table-wrapper">
+        <table class="spa-table">
+            <thead>
+                <tr>
+                    <th>Fecha y hora</th>
+                    <th>Cliente</th>
+                    <th>Servicio</th>
+                    <th>Especialista</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var r in reservas.OrderBy(r => r.FechaHora))
+                {
+                    <tr>
+                        <td>@r.FechaHora.ToString("dd/MM/yyyy hh:mm tt")</td>
+                        <td>@NombreCliente(r.ClienteId)</td>
+                        <td>@NombreServicio(r.ServicioId)</td>
+                        <td>@NombreEspecialista(r.EspecialistaId)</td>
+                        <td>
+                            <button class="btn-edit" @onclick="() => Editar(r)">
+                                Editar
+                            </button>
+                            <button class="btn-delete" @onclick="() => Eliminar(r.Id)">
+                                Eliminar
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!reservas.Any())
+    {
+        <p class="empty-state">No hay reservas registradas.</p>
+    }
+</div>
+
+@code {
+    private List<ReservaDto> reservas = new();
+    private List<ClienteDto> clientes = new();
+    private List<ServicioDto> servicios = new();
+    private List<EspecialistaDto> especialistas = new();
+
+    private ReservaDto reserva = new();
+    private bool mostrarFormulario;
+    private string mensaje = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar();
+    }
+
+    private async Task Cargar()
+    {
+        try
+        {
+            clientes = await Api.GetAllAsync<ClienteDto>("clientes");
+            servicios = await Api.GetAllAsync<ServicioDto>("servicios");
+            especialistas = await Api.GetAllAsync<EspecialistaDto>("especialistas");
+            reservas = await Api.GetAllAsync<ReservaDto>("reservas");
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+
+    private string NombreCliente(int id)
+    {
+        var c = clientes.FirstOrDefault(c => c.Id == id);
+        return c == null ? "No disponible" : $"{c.Nombre} {c.Apellido}";
+    }
+
+    private string NombreServicio(int id) =>
+        servicios.FirstOrDefault(s => s.Id == id)?.Nombre
+        ?? "No disponible";
+
+    private string NombreEspecialista(int id) =>
+        especialistas.FirstOrDefault(e => e.Id == id)?.Nombre
+        ?? "No disponible";
+
+    private void Nuevo()
+    {
+        reserva = new ReservaDto
+        {
+            FechaHora = DateTime.Now.AddHours(1)
+        };
+
+        mensaje = "";
+        mostrarFormulario = true;
+    }
+
+    private void Editar(ReservaDto r)
+    {
+        reserva = new ReservaDto
+        {
+            Id = r.Id,
+            ClienteId = r.ClienteId,
+            ServicioId = r.ServicioId,
+            EspecialistaId = r.EspecialistaId,
+            FechaHora = r.FechaHora
+        };
+
+        mensaje = "";
+        mostrarFormulario = true;
+    }
+
+    private void Cancelar()
+    {
+        mostrarFormulario = false;
+        reserva = new();
+    }
+
+    private async Task Guardar()
+    {
+        try
+        {
+            if (reserva.Id == 0)
+                await Api.CreateAsync("reservas", reserva);
+            else
+                await Api.UpdateAsync("reservas", reserva.Id, reserva);
+
+            Cancelar();
+            mensaje = "Reserva guardada correctamente.";
+            await Cargar();
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+
+    private async Task Eliminar(int id)
+    {
+        try
+        {
+            await Api.DeleteAsync("reservas", id);
+            mensaje = "Reserva eliminada correctamente.";
+            await Cargar();
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+}

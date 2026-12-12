@@ -1,0 +1,188 @@
+﻿@page "/clientes"
+@inject SpaApiClient Api
+
+<PageTitle>Clientes | LindaSpa</PageTitle>
+
+<div class="page-heading">
+    <div>
+        <h1>Clientes</h1>
+        <p>Administra los clientes de LindaSpa.</p>
+    </div>
+    <button class="btn-primary-spa" @onclick="Nuevo">
+        + Nuevo cliente
+    </button>
+</div>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="spa-alert">@mensaje</div>
+}
+
+@if (mostrarFormulario)
+{
+    <div class="spa-panel">
+        <h3>@(cliente.Id == 0 ? "Nuevo cliente" : "Editar cliente")</h3>
+
+        <div class="form-grid">
+            <div>
+                <label>Nombre</label>
+                <input @bind="cliente.Nombre" />
+            </div>
+            <div>
+                <label>Apellido</label>
+                <input @bind="cliente.Apellido" />
+            </div>
+            <div>
+                <label>Teléfono</label>
+                <input @bind="cliente.Telefono" />
+            </div>
+            <div>
+                <label>Correo electrónico</label>
+                <input type="email" @bind="cliente.Email" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-primary-spa" @onclick="Guardar">
+                Guardar
+            </button>
+            <button class="btn-secondary-spa" @onclick="Cancelar">
+                Cancelar
+            </button>
+        </div>
+    </div>
+}
+
+<div class="spa-panel">
+    <input class="spa-search"
+           placeholder="Buscar cliente..."
+           @bind="busqueda"
+           @bind:event="oninput" />
+
+    <div class="table-wrapper">
+        <table class="spa-table">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Teléfono</th>
+                    <th>Correo electrónico</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in ClientesFiltrados)
+                {
+                    <tr>
+                        <td>@c.Nombre @c.Apellido</td>
+                        <td>@c.Telefono</td>
+                        <td>@c.Email</td>
+                        <td>
+                            <button class="btn-edit" @onclick="() => Editar(c)">
+                                Editar
+                            </button>
+                            <button class="btn-delete" @onclick="() => Eliminar(c.Id)">
+                                Eliminar
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!ClientesFiltrados.Any())
+    {
+        <p class="empty-state">No hay clientes para mostrar.</p>
+    }
+</div>
+
+@code {
+    private List<ClienteDto> clientes = new();
+    private ClienteDto cliente = new();
+    private bool mostrarFormulario;
+    private string mensaje = "";
+    private string busqueda = "";
+
+    private IEnumerable<ClienteDto> ClientesFiltrados =>
+        clientes.Where(c =>
+            $"{c.Nombre} {c.Apellido} {c.Email}"
+                .Contains(busqueda, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar();
+    }
+
+    private async Task Cargar()
+    {
+        try
+        {
+            clientes = await Api.GetAllAsync<ClienteDto>("clientes");
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+
+    private void Nuevo()
+    {
+        cliente = new();
+        mensaje = "";
+        mostrarFormulario = true;
+    }
+
+    private void Editar(ClienteDto c)
+    {
+        cliente = new ClienteDto
+        {
+            Id = c.Id,
+            Nombre = c.Nombre,
+            Apellido = c.Apellido,
+            Telefono = c.Telefono,
+            Email = c.Email
+        };
+
+        mensaje = "";
+        mostrarFormulario = true;
+    }
+
+    private void Cancelar()
+    {
+        mostrarFormulario = false;
+        cliente = new();
+    }
+
+    private async Task Guardar()
+    {
+        try
+        {
+            if (cliente.Id == 0)
+                await Api.CreateAsync("clientes", cliente);
+            else
+                await Api.UpdateAsync("clientes", cliente.Id, cliente);
+
+            Cancelar();
+            mensaje = "Cliente guardado correctamente.";
+            await Cargar();
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+
+    private async Task Eliminar(int id)
+    {
+        try
+        {
+            await Api.DeleteAsync("clientes", id);
+            mensaje = "Cliente eliminado correctamente.";
+            await Cargar();
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+}

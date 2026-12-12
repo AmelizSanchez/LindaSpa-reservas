@@ -1,0 +1,166 @@
+﻿@page "/servicios"
+@inject SpaApiClient Api
+
+<PageTitle>Servicios | LindaSpa</PageTitle>
+
+<div class="page-heading">
+    <div>
+        <h1>Servicios</h1>
+        <p>Catálogo de tratamientos y servicios.</p>
+    </div>
+    <button class="btn-primary-spa" @onclick="Nuevo">
+        + Nuevo servicio
+    </button>
+</div>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="spa-alert">@mensaje</div>
+}
+
+@if (mostrarFormulario)
+{
+    <div class="spa-panel">
+        <h3>@(servicio.Id == 0 ? "Nuevo servicio" : "Editar servicio")</h3>
+
+        <div class="form-grid">
+            <div>
+                <label>Nombre del servicio</label>
+                <input @bind="servicio.Nombre" />
+            </div>
+            <div>
+                <label>Duración en minutos</label>
+                <input type="number" min="1"
+                       @bind="servicio.DuracionMinutos" />
+            </div>
+            <div>
+                <label>Precio (RD$)</label>
+                <input type="number" min="0" step="0.01"
+                       @bind="servicio.Precio" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-primary-spa" @onclick="Guardar">
+                Guardar
+            </button>
+            <button class="btn-secondary-spa" @onclick="Cancelar">
+                Cancelar
+            </button>
+        </div>
+    </div>
+}
+
+<div class="card-grid">
+    @foreach (var s in servicios)
+    {
+        <article class="service-card">
+            <div class="service-icon">✿</div>
+
+            <h3>@s.Nombre</h3>
+            <p>@s.DuracionMinutos minutos</p>
+
+            <div class="service-price">
+                RD$ @s.Precio.ToString("N2")
+            </div>
+
+            <div class="card-actions">
+                <button class="btn-edit" @onclick="() => Editar(s)">
+                    Editar
+                </button>
+                <button class="btn-delete" @onclick="() => Eliminar(s.Id)">
+                    Eliminar
+                </button>
+            </div>
+        </article>
+    }
+</div>
+
+@if (!servicios.Any())
+{
+    <p class="empty-state">No hay servicios registrados.</p>
+}
+
+@code {
+    private List<ServicioDto> servicios = new();
+    private ServicioDto servicio = new();
+    private bool mostrarFormulario;
+    private string mensaje = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar();
+    }
+
+    private async Task Cargar()
+    {
+        try
+        {
+            servicios = await Api.GetAllAsync<ServicioDto>("servicios");
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+
+    private void Nuevo()
+    {
+        servicio = new();
+        mensaje = "";
+        mostrarFormulario = true;
+    }
+
+    private void Editar(ServicioDto s)
+    {
+        servicio = new ServicioDto
+        {
+            Id = s.Id,
+            Nombre = s.Nombre,
+            Precio = s.Precio,
+            DuracionMinutos = s.DuracionMinutos
+        };
+
+        mensaje = "";
+        mostrarFormulario = true;
+    }
+
+    private void Cancelar()
+    {
+        mostrarFormulario = false;
+        servicio = new();
+    }
+
+    private async Task Guardar()
+    {
+        try
+        {
+            if (servicio.Id == 0)
+                await Api.CreateAsync("servicios", servicio);
+            else
+                await Api.UpdateAsync("servicios", servicio.Id, servicio);
+
+            Cancelar();
+            mensaje = "Servicio guardado correctamente.";
+            await Cargar();
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+
+    private async Task Eliminar(int id)
+    {
+        try
+        {
+            await Api.DeleteAsync("servicios", id);
+            mensaje = "Servicio eliminado correctamente.";
+            await Cargar();
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+}

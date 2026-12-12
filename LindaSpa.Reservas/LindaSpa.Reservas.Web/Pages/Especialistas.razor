@@ -1,0 +1,157 @@
+﻿@page "/especialistas"
+@inject SpaApiClient Api
+
+<PageTitle>Especialistas | LindaSpa</PageTitle>
+
+<div class="page-heading">
+    <div>
+        <h1>Especialistas</h1>
+        <p>Conoce y administra tu equipo de trabajo.</p>
+    </div>
+    <button class="btn-primary-spa" @onclick="Nuevo">
+        + Nueva especialista
+    </button>
+</div>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="spa-alert">@mensaje</div>
+}
+
+@if (mostrarFormulario)
+{
+    <div class="spa-panel">
+        <h3>@(especialista.Id == 0 ? "Nueva especialista" : "Editar especialista")</h3>
+
+        <div class="form-grid">
+            <div>
+                <label>Nombre completo</label>
+                <input @bind="especialista.Nombre" />
+            </div>
+            <div>
+                <label>Especialidad</label>
+                <input @bind="especialista.Especialidad" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-primary-spa" @onclick="Guardar">
+                Guardar
+            </button>
+            <button class="btn-secondary-spa" @onclick="Cancelar">
+                Cancelar
+            </button>
+        </div>
+    </div>
+}
+
+<div class="card-grid">
+    @foreach (var e in especialistas)
+    {
+        <article class="service-card">
+            <div class="specialist-avatar">
+                @(string.IsNullOrEmpty(e.Nombre) ? "E" : e.Nombre.Substring(0, 1).ToUpper())
+            </div>
+
+            <h3>@e.Nombre</h3>
+            <p>@e.Especialidad</p>
+
+            <div class="card-actions">
+                <button class="btn-edit" @onclick="() => Editar(e)">
+                    Editar
+                </button>
+                <button class="btn-delete" @onclick="() => Eliminar(e.Id)">
+                    Eliminar
+                </button>
+            </div>
+        </article>
+    }
+</div>
+
+@if (!especialistas.Any())
+{
+    <p class="empty-state">No hay especialistas registradas.</p>
+}
+
+@code {
+    private List<EspecialistaDto> especialistas = new();
+    private EspecialistaDto especialista = new();
+    private bool mostrarFormulario;
+    private string mensaje = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar();
+    }
+
+    private async Task Cargar()
+    {
+        try
+        {
+            especialistas = await Api.GetAllAsync<EspecialistaDto>("especialistas");
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+
+    private void Nuevo()
+    {
+        especialista = new();
+        mensaje = "";
+        mostrarFormulario = true;
+    }
+
+    private void Editar(EspecialistaDto e)
+    {
+        especialista = new EspecialistaDto
+        {
+            Id = e.Id,
+            Nombre = e.Nombre,
+            Especialidad = e.Especialidad
+        };
+
+        mensaje = "";
+        mostrarFormulario = true;
+    }
+
+    private void Cancelar()
+    {
+        mostrarFormulario = false;
+        especialista = new();
+    }
+
+    private async Task Guardar()
+    {
+        try
+        {
+            if (especialista.Id == 0)
+                await Api.CreateAsync("especialistas", especialista);
+            else
+                await Api.UpdateAsync("especialistas", especialista.Id, especialista);
+
+            Cancelar();
+            mensaje = "Especialista guardada correctamente.";
+            await Cargar();
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+
+    private async Task Eliminar(int id)
+    {
+        try
+        {
+            await Api.DeleteAsync("especialistas", id);
+            mensaje = "Especialista eliminada correctamente.";
+            await Cargar();
+        }
+        catch (Exception ex)
+        {
+            mensaje = ex.Message;
+        }
+    }
+}

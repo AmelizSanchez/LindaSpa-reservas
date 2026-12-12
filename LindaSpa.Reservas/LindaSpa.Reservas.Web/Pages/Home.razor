@@ -1,0 +1,138 @@
+﻿@page "/"
+@inject SpaApiClient Api
+
+<PageTitle>Inicio | LindaSpa</PageTitle>
+
+<section class="welcome-banner">
+    <div>
+        <span class="welcome-label">PANEL ADMINISTRATIVO</span>
+        <h1>Bienvenida a LindaSpa</h1>
+        <p>Organiza tus citas, clientes y tratamientos desde un solo lugar.</p>
+        <a class="btn-primary-spa" href="reservas">
+            Gestionar reservas
+        </a>
+    </div>
+
+    <div class="welcome-date">
+        <span>@DateTime.Now.ToString("dddd")</span>
+        <strong>@DateTime.Now.ToString("dd")</strong>
+        <span>@DateTime.Now.ToString("MMMM yyyy")</span>
+    </div>
+</section>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="spa-alert">@mensaje</div>
+}
+
+<div class="stats-grid">
+    <a class="stat-card" href="reservas">
+        <span>Reservas de hoy</span>
+        <strong>@reservas.Count(r => r.FechaHora.Date == DateTime.Today)</strong>
+        <small>Ver agenda →</small>
+    </a>
+
+    <a class="stat-card" href="clientes">
+        <span>Clientes registrados</span>
+        <strong>@clientes.Count</strong>
+        <small>Ver clientes →</small>
+    </a>
+
+    <a class="stat-card" href="servicios">
+        <span>Servicios disponibles</span>
+        <strong>@servicios.Count</strong>
+        <small>Ver servicios →</small>
+    </a>
+
+    <a class="stat-card" href="especialistas">
+        <span>Especialistas</span>
+        <strong>@especialistas.Count</strong>
+        <small>Ver equipo →</small>
+    </a>
+</div>
+
+<div class="spa-panel">
+    <div class="section-heading">
+        <div>
+            <h2>Próximas citas</h2>
+            <p>Consulta las reservas programadas.</p>
+        </div>
+        <a class="btn-secondary-spa" href="reservas">
+            Ver todas
+        </a>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="spa-table">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Tratamiento</th>
+                    <th>Especialista</th>
+                    <th>Fecha y hora</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in ProximasReservas)
+                {
+                    <tr>
+                        <td>@NombreCliente(r.ClienteId)</td>
+                        <td>@NombreServicio(r.ServicioId)</td>
+                        <td>@NombreEspecialista(r.EspecialistaId)</td>
+                        <td>@r.FechaHora.ToString("dd/MM/yyyy hh:mm tt")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!ProximasReservas.Any())
+    {
+        <div class="empty-state">
+            No hay próximas citas programadas.
+        </div>
+    }
+</div>
+
+@code {
+    private List<ClienteDto> clientes = new();
+    private List<ServicioDto> servicios = new();
+    private List<EspecialistaDto> especialistas = new();
+    private List<ReservaDto> reservas = new();
+
+    private string mensaje = "";
+
+    private IEnumerable<ReservaDto> ProximasReservas =>
+        reservas.Where(r => r.FechaHora >= DateTime.Now)
+                .OrderBy(r => r.FechaHora)
+                .Take(5);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            clientes = await Api.GetAllAsync<ClienteDto>("clientes");
+            servicios = await Api.GetAllAsync<ServicioDto>("servicios");
+            especialistas = await Api.GetAllAsync<EspecialistaDto>("especialistas");
+            reservas = await Api.GetAllAsync<ReservaDto>("reservas");
+        }
+        catch (Exception ex)
+        {
+            mensaje = "Error al cargar los datos: " + ex.Message;
+        }
+    }
+
+    private string NombreCliente(int id)
+    {
+        var c = clientes.FirstOrDefault(c => c.Id == id);
+        return c == null ? "No disponible" : $"{c.Nombre} {c.Apellido}";
+    }
+
+    private string NombreServicio(int id) =>
+        servicios.FirstOrDefault(s => s.Id == id)?.Nombre
+        ?? "No disponible";
+
+    private string NombreEspecialista(int id) =>
+        especialistas.FirstOrDefault(e => e.Id == id)?.Nombre
+        ?? "No disponible";
+}
